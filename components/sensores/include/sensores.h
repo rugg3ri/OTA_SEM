@@ -1,7 +1,5 @@
 /** 
     @file    sensores.h
-    @author  Roberto Noguera
-    @brief   This file is a template for C header files
           
     Gestión de sensores para el Smart Workspace Monitor.
 */

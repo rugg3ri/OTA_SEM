@@ -2,13 +2,8 @@
     Copyright (C) 2025 The Sistemas Empotrados subject at UPV
     
     @file    sensores.c
-    @author  Roberto Noguera
-    @version V0.4
-    @date    2025-02-27
-    @brief   This file is a template for C implementation files
           
-    Bla, ... here you can write more explanation about your C module file
-    Put your definitions, code, etc. in the provided subsection
+    Modulo C que implementa las funciones de los sensores (LDR, NTC y ultrasonidos).
 */
 
 /* Includes ------------------------------------------------------------------*/
@@ -161,7 +156,7 @@ void sensors_task(void *pvParameters)
             temp_local = -99.0f; // Valor de error si no hay lectura
         }
 
-        light_local = (1.0f - ((float)raw_ldr / 4095.0f)) * 100.0f;
+        light_local = ((float)raw_ldr / 4095.0f) * 100.0f;
 
         sensor_data_t message;
         message.temperature = temp_local;
