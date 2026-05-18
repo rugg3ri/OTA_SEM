@@ -1,32 +1,61 @@
+/**
+    Copyright (C) 2025 The Sistemas Empotrados subject at UPV
+    @file    main.c
+    @brief   Orquestador principal del Smart Workspace Monitor.
+*/
+
+/* Includes -------------------------------------------------------------------*/
 #include <stdio.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_log.h"
+#include "nvs_flash.h"
+
 #include "sensores.h"
-#include "interfaz_usuario.h" 
+#include "lcd1602.h"
+#include "interfaz_usuario.h"
+#include "wifi_telemetria.h"
+#include "ota_engine.h"
+#include "esp_ota_ops.h"
 
-static const char *TAG = "MAIN";
+/* Variables -------------------------------------------------------------------*/
+static const char *TAG = "MAIN_APP";
 
+/* Funcion -------------------------------------------------------------------*/
 void app_main(void)
 {
-    ESP_LOGI(TAG, "Arrancando sistema y configurando hardware...");
+    ESP_LOGI(TAG, "Iniciando Smart Workspace Monitor...");
 
-    // 2. Inicializamos el hardware, Mutex y Colas
-    sensors_init();
-    ui_manager_init(); // Inicializa botón, LED de presencia y cola de UI
+    // Inicializar almacenamiento persistente (NVS)
+    esp_err_t ret = nvs_flash_init();
+    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        ret = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(ret);
 
-    // 3. Lanzamos la tarea de sensores (Lectura de datos)
-    // Core 1, Prioridad 5
-    xTaskCreatePinnedToCore(sensors_task, "sensors_task", 4096, NULL, 5, NULL, 1);
+    // Inicializar el Hardware Base (Sensores y LCD)
+    sensors_init(); 
+    lcd1602_init();
+    ESP_LOGI(TAG, "Hardware base inicializado.");
 
-    // 4. Lanzamos la tarea de la Interfaz (Consumidor de datos y botón)
-    // Le ponemos prioridad 2 (menor que los sensores) y la mandamos al Core 0 
-    // para repartir el trabajo entre los dos núcleos del ESP32-S3.
-    xTaskCreatePinnedToCore(ui_task, "ui_task", 4096, NULL, 2, NULL, 0);
+    // Inicializar la Interfaz de Usuario
+    ui_manager_init();
+    ESP_LOGI(TAG, "Interfaz de usuario activa.");
 
-    ESP_LOGI(TAG, "Todas las tareas lanzadas. app_main finaliza aquí.");
+    // Inicializar Conectividad (Wi-Fi y Telemetría)
+    wifi_telemetry_init();
+
+    // Configurar e Iniciar el Motor OTA
+    ota_config_t ota_conf = {
+        .wifi_ev_group = wifi_get_event_group(),
+        .wifi_conn_bit = WIFI_CONNECTED_BIT
+    };
     
-    // Al llegar aquí y no haber un bucle for(;;), la tarea app_main 
-    // se elimina automáticamente y el SO le cede todo el control 
-    // a sensors_task y ui_task.
+    ota_engine_init(&ota_conf);
+
+    ESP_LOGI(TAG, "Sistema totalmente orquestado y en ejecución.");
+    
+    // Confirmamos a la OTA que este firmware recién instalado no entra en bucle infinito y ha arrancado correctamente
+    esp_ota_mark_app_valid_cancel_rollback();
 }

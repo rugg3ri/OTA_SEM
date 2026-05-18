@@ -14,6 +14,7 @@
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
 #include "driver/gpio.h"
+#include "esp_app_desc.h"
 #include "interfaz_usuario.h"
 #include "sensores.h"
 #include "lcd1602.h"
@@ -63,6 +64,8 @@ void ui_manager_init(void)
 
     button_queue = xQueueCreate(5, sizeof(uint8_t));
     gpio_isr_handler_add(GPIO_BUTTON, button_isr_handler, NULL);
+
+    xTaskCreatePinnedToCore(ui_task, "ui_task", 4096, NULL, 5, NULL, 1);
 }
 
 void ui_task(void *pvParameters)
@@ -93,9 +96,12 @@ void ui_task(void *pvParameters)
         switch(current_mode)
         {
             case SCREEN_VERSION:
+            {
+                const esp_app_desc_t *app_desc = esp_app_get_description();
                 snprintf(line1, sizeof(line1), "Smart Workspace");
-                snprintf(line2, sizeof(line2), "Ver: %s", FW_VERSION);
+                snprintf(line2, sizeof(line2), "Ver: %.11s", app_desc->version);
                 break;
+            }
             case SCREEN_TEMP:
                 snprintf(line1, sizeof(line1), "Temperatura:");
                 snprintf(line2, sizeof(line2), "%.1f C", get_current_temperature());

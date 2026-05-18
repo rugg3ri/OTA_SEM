@@ -12,7 +12,6 @@
 #include <stdint.h>
 #include <stdbool.h>
 /* Defines------- ------------------------------------------------------------*/
-#define FW_VERSION "1.0.2-UPV"
 #define THRESHOLD_DISTANCE 30.0f
 /* Typedef -------------------------------------------------------------------*/
 typedef enum {

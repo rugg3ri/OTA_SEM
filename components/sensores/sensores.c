@@ -113,6 +113,8 @@ void sensors_init(void)
     if (sensor_data_queue == NULL) {
         ESP_LOGI(TAG, "Error: No hay memoria para la cola");
     }
+
+    xTaskCreatePinnedToCore(sensors_task, "sensors_task", 4096, NULL, 5, NULL, 1);
 }
 
 void sensors_task(void *pvParameters)

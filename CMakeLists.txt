@@ -5,4 +5,16 @@
 cmake_minimum_required(VERSION 3.16)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-project(OTA_SEM)
+
+# Le avisamos a CMake que tiene que vigilar este archivo
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "version.txt")
+
+# Leer versión desde version.txt si existe
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/version.txt")
+    file(READ "${CMAKE_CURRENT_SOURCE_DIR}/version.txt" PROJECT_VER)
+    string(STRIP "${PROJECT_VER}" PROJECT_VER)
+else()
+    set(PROJECT_VER "1.0.0")
+endif()
+
+project(OTA_SEM VERSION ${PROJECT_VER})
